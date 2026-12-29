@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 성 그레고리오 성가대 청소 당번 추첨기</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8f7f4;
+      color: #1e293b;
+    }
+
+    @keyframes shufflePulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.02); opacity: 0.85; }
+    }
+    .shuffling-card {
+      animation: shufflePulse 0.35s ease-in-out infinite;
+    }
+
+    @keyframes revealPop {
+      0% { transform: translateY(10px) scale(0.97); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .reveal-pop {
+      animation: revealPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @media print {
+      body { background: #ffffff !important; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .print-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 14px !important;
+      }
+      .team-card {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1.5px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-[#1b2a4a] text-white shadow-md no-print sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center shrink-0">
+          <i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">2027 성 그레고리오 성가대 청소 당번 추첨</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/30">청수성당</span>
+          </div>
+          <p class="text-xs text-slate-300 truncate">1조(1·7월) ~ 6조(6·12월) · 부부/카풀 묶음 공정 추첨</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="soundToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition" title="효과음 켜기/끄기">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">효과음</span>
+        </button>
+        <button id="resetAllBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-rose-500/80 text-xs font-medium transition" title="전체 초기화">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">초기화</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3단계 스텝 네비게이션 -->
+    <div class="bg-[#13203b] border-t border-white/10">
+      <div class="max-w-6xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button data-step="1" type="button" class="step-tab flex-1 min-w-[115px] flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+          <span class="step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">1</span>
+          <span>참여 단원</span>
+          <span id="navActiveCount" class="px-1.5 py-0.5 rounded-md text-[11px] font-bold">37명</span>
+        </button>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 shrink-0"></i>
+        <button data-step="2" type="button" class="step-tab flex-1 min-w-[130px] flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+          <span class="step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">2</span>
+          <span>부부·카풀 묶음</span>
+          <span id="navGroupCount" class="px-1.5 py-0.5 rounded-md text-[11px] font-bold">0/5</span>
+        </button>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 shrink-0"></i>
+        <button data-step="3" type="button" class="step-tab flex-1 min-w-[130px] flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+          <span class="step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">3</span>
+          <span>추첨 · 카톡 공유</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 인쇄 전용 헤더 -->
+  <div class="hidden print-only max-w-5xl mx-auto px-6 pt-6 pb-3 border-b-2 border-slate-800 mb-4">
+    <h1 class="text-2xl font-bold text-slate-900">2027년 성 그레고리오 성가대 월별 청소 당번표</h1>
+    <p id="printSubtitle" class="text-sm text-slate-600 mt-1">천주교 청수성당 교중미사 성가대 · 상·하반기 각 1개월 담당</p>
+  </div>
+
+  <!-- 메인 콘텐츠 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- 상단 상태 요약 알림 배너 -->
+    <div id="statusBanner" class="no-print rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-sm shadow-sm">
+      <!-- JS로 동적 렌더링 -->
+    </div>
+
+    <!-- ==================== STEP 1: 참여 단원 관리 ==================== -->
+    <section id="step1Section" class="hidden space-y-4 no-print">
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="users" class="w-5 h-5 text-[#1b2a4a]"></i>
+              2027년 활동 단원 명단 확인
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              엑셀 기준 활동 단원 37명이 기본 선택되어 있습니다. 36명(6조×6명)에 맞추려면 제외할 1명을 클릭해 해제하세요.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="toggleInactiveBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+              지휘·반주·휴단 보기
+            </button>
+            <button id="openAddMemberBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1b2a4a] text-white text-xs font-semibold hover:bg-[#273c68] transition">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              신규 단원 추가
+            </button>
+          </div>
+        </div>
+
+        <!-- 파트 필터 & 검색 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <div id="partFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <!-- JS 렌더링 -->
+          </div>
+          <div class="relative w-full sm:w-60">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="memberSearchInput" type="text" placeholder="이름 또는 세례명 검색..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30 focus:border-[#1b2a4a]" />
+          </div>
+        </div>
+
+        <!-- 단원 그리드 -->
+        <div id="memberListGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <!-- JS 렌더링 -->
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+          <span class="text-xs text-slate-500">개인정보 보호를 위해 이름·세례명·파트·직책만 표시됩니다.</span>
+          <button id="goStep2FromStep1Btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1b2a4a] text-white text-sm font-semibold hover:bg-[#273c68] shadow-sm transition">
+            <span>다음: 부부·카풀 묶음 지정</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: 부부·카풀 묶음 지정 ==================== -->
+    <section id="step2Section" class="space-y-4 no-print">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- 왼쪽: 묶음 슬롯 목록 (5열) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="link-2" class="w-5 h-5 text-amber-600"></i>
+                묶음 팀 선택 (부부 3 · 카풀 2)
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">아래 팀을 선택한 뒤 오른쪽 단원을 클릭해 담아주세요.</p>
+            </div>
+            <button id="addCustomGroupBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              묶음 추가
+            </button>
+          </div>
+
+          <div id="bundleSlotsList" class="space-y-2.5">
+            <!-- JS 렌더링 -->
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <button id="fillSampleBundlesBtn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">
+                예시 묶음 채우기
+              </button>
+              <button id="clearBundlesBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                묶음 비우기
+              </button>
+            </div>
+            <button id="goStep3FromStep2Btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1b2a4a] text-white text-xs sm:text-sm font-semibold hover:bg-[#273c68] shadow-sm transition">
+              <span>추첨 화면으로</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 오른쪽: 단원 클릭 선택 패널 (7열) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">현재 선택 팀</span>
+                <h3 id="activeBundleTitle" class="text-base font-bold text-slate-900">부부 1쌍</h3>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">단원을 클릭하면 현재 선택된 묶음에 추가되거나 제외됩니다.</p>
+            </div>
+            <div class="relative w-full sm:w-52">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="bundleSearchInput" type="text" placeholder="단원 검색..." class="w-full pl-9 pr-3 py-1.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-500" />
+            </div>
+          </div>
+
+          <div id="bundlePartTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <!-- JS 렌더링 -->
+          </div>
+
+          <div id="bundleMemberPicker" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[460px] overflow-y-auto pr-1">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: 실시간 공정 추첨 & 공유 ==================== -->
+    <section id="step3Section" class="hidden space-y-5">
+
+      <!-- 추첨 컨트롤 패널 -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4 no-print">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="dices" class="w-5 h-5 text-[#1b2a4a]"></i>
+              2027년 월별 청소 당번 실시간 추첨
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500">
+              부부·카풀 묶음은 반드시 같은 조로 배정되며, 나머지 단원은 공정하게 무작위 배치됩니다.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none text-xs font-semibold text-slate-700">
+              <input id="balanceGenderToggle" type="checkbox" checked class="w-4 h-4 rounded accent-[#1b2a4a]" />
+              <span>남·여(성부) 균형 배정</span>
+            </label>
+
+            <button id="drawOneByOneBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold shadow-sm transition">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>한 조씩 공개 추첨</span>
+            </button>
+
+            <button id="drawAllBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1b2a4a] hover:bg-[#273c68] text-white text-sm font-bold shadow-sm transition">
+              <i data-lucide="shuffle" class="w-4 h-4"></i>
+              <span>6개 조 한 번에 추첨</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 묶음 배정 요약 칩 -->
+        <div id="drawBundleSummary" class="flex items-center gap-2 flex-wrap pt-2 border-t border-slate-100 text-xs">
+          <!-- JS 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 6개 조 결과 카드 그리드 -->
+      <div id="teamsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 print-grid">
+        <!-- JS 렌더링 -->
+      </div>
+
+      <!-- 카카오톡 공유 및 내보내기 패널 -->
+      <div id="exportPanel" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4 no-print">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="message-square-share" class="w-5 h-5 text-amber-600"></i>
+              카카오톡 · 네이버 밴드 공유 및 보관
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">추첨이 완료되면 아래 버튼으로 단톡방 공지문을 바로 복사할 수 있습니다.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+              <input id="kakaoIncludeBundleTag" type="checkbox" checked class="w-3.5 h-3.5 accent-[#1b2a4a]" />
+              <span>부부·카풀 표기 포함</span>
+            </label>
+            <button id="copyKakaoBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] text-sm font-bold shadow-sm transition">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              <span>카톡용 텍스트 복사</span>
+            </button>
+            <button id="downloadCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>CSV 저장</span>
+            </button>
+            <button id="printResultBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>A4 인쇄</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">카카오톡 공지 미리보기</span>
+            <span id="drawTimestampLabel" class="text-[11px] text-slate-400">추첨 전</span>
+          </div>
+          <pre id="kakaoPreviewBox" class="text-xs sm:text-sm text-slate-700 whitespace-pre-wrap font-sans leading-relaxed max-h-60 overflow-y-auto"></pre>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- 신규 단원 추가 모달 -->
+  <div id="addMemberModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">신규 단원 추가</h3>
+        <button id="closeAddMemberModalBtn" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="addMemberForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">이름 *</label>
+          <input id="newMemberName" type="text" required placeholder="예: 홍길동" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">세례명</label>
+          <input id="newMemberBaptismal" type="text" placeholder="예: 요셉" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">파트 *</label>
+          <select id="newMemberPart" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30">
+            <option value="소프라노">소프라노</option>
+            <option value="알토">알토</option>
+            <option value="테너">테너</option>
+            <option value="베이스">베이스</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="cancelAddMemberBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">취소</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1b2a4a] text-white text-sm font-semibold hover:bg-[#273c68]">추가하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 확인 모달 (alert/confirm 대체) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">확인</h3>
+      <p id="confirmModalMsg" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="confirmModalCancel" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">취소</button>
+        <button id="confirmModalOk" type="button" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">진행</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none no-print"></div>
+
+  <script>
+    // ==================== 1. 2027년 성 그레고리오 성가대 공식 명단 (개인정보 제외) ====================
+    const INITIAL_MEMBERS = [
+      // 소프라노 (15명, 전원 활동)
+      { id: 'm01', part: '소프라노', name: '조금숙', baptismal: '세실리아', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm02', part: '소프라노', name: '김정순', baptismal: '미카엘라', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm03', part: '소프라노', name: '김현숙', baptismal: '아델라이드', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm04', part: '소프라노', name: '손춘태', baptismal: '데레사', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm05', part: '소프라노', name: '김복심', baptismal: '세실리아', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm06', part: '소프라노', name: '구자분', baptismal: '마리안나', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm07', part: '소프라노', name: '이원경', baptismal: '말가리다', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm08', part: '소프라노', name: '정현주', baptismal: '아가다', role: '악보장', active: true, defaultStatus: '활동' },
+      { id: 'm09', part: '소프라노', name: '조미애', baptismal: '안젤라', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm10', part: '소프라노', name: '이은옥', baptismal: '루치아', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm11', part: '소프라노', name: '이승희', baptismal: '로사리아', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm12', part: '소프라노', name: '강신연', baptismal: '안젤라', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm13', part: '소프라노', name: '김지영', baptismal: '브리짓다', role: '파트장', active: true, defaultStatus: '활동' },
+      { id: 'm14', part: '소프라노', name: '이미향', baptismal: '베로니카', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm15', part: '소프라노', name: '김영희', baptismal: '안젤라', role: '', active: true, defaultStatus: '활동' },
+      // 알토 (활동 9명 + 휴단 1명)
+      { id: 'm16', part: '알토', name: '문민자', baptismal: '아녜스', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm17', part: '알토', name: '김정화', baptismal: '스텔라', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm18', part: '알토', name: '오세희', baptismal: '요셉피나', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm19', part: '알토', name: '박혜영', baptismal: '유스티나', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm20', part: '알토', name: '신명심', baptismal: '데레사', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm21', part: '알토', name: '한지연', baptismal: '세실리아', role: '총무·파트장', active: true, defaultStatus: '활동' },
+      { id: 'm22', part: '알토', name: '신영민', baptismal: '마리아', role: '부단장', active: true, defaultStatus: '활동' },
+      { id: 'm23', part: '알토', name: '김경아', baptismal: '멜라니아', role: '', active: false, defaultStatus: '휴단' },
+      { id: 'm24', part: '알토', name: '정다은', baptismal: '미카엘라', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm25', part: '알토', name: '강주현', baptismal: '라파엘라', role: '', active: true, defaultStatus: '활동' },
+      // 테너 (활동 8명 + 휴단 1명)
+      { id: 'm26', part: '테너', name: '이재명', baptismal: '프란치스코', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm27', part: '테너', name: '박상주', baptismal: '세례자요한', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm28', part: '테너', name: '김우경', baptismal: '다니엘', role: '단장·파트장', active: true, defaultStatus: '활동' },
+      { id: 'm29', part: '테너', name: '김응식', baptismal: '안젤로', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm30', part: '테너', name: '조규호', baptismal: '마르코', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm31', part: '테너', name: '김용우', baptismal: '미카엘', role: '', active: false, defaultStatus: '휴단' },
+      { id: 'm32', part: '테너', name: '한라산', baptismal: '다윗', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm33', part: '테너', name: '박종훈', baptismal: '루치아노', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm34', part: '테너', name: '박세익', baptismal: '라파엘', role: '', active: true, defaultStatus: '활동' },
+      // 베이스 (활동 5명 + 휴단 2명)
+      { id: 'm35', part: '베이스', name: '김선민', baptismal: '비오', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm36', part: '베이스', name: '전희재', baptismal: '대건안드레아', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm37', part: '베이스', name: '이종길', baptismal: '에르니모', role: '파트장', active: true, defaultStatus: '활동' },
+      { id: 'm38', part: '베이스', name: '최효섭', baptismal: '베드로', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm39', part: '베이스', name: '박명하', baptismal: '라파엘', role: '', active: true, defaultStatus: '활동' },
+      { id: 'm40', part: '베이스', name: '신재빈', baptismal: '베드로', role: '', active: false, defaultStatus: '휴단' },
+      { id: 'm41', part: '베이스', name: '백우진', baptismal: '엘피디오', role: '', active: false, defaultStatus: '휴단' },
+      // 지휘자 · 반주자 (기본 제외, 필요 시 포함 가능)
+      { id: 'm00a', part: '지휘자', name: '윤영미', baptismal: '마리아', role: '지휘자', active: false, defaultStatus: '지휘·반주' },
+      { id: 'm00b', part: '반주자', name: '서승희', baptismal: '플로라', role: '반주자', active: false, defaultStatus: '지휘·반주' }
+    ];
+
+    const INITIAL_BUNDLES = [
+      { id: 'b1', name: '부부 1쌍', type: 'couple', targetSize: 2, memberIds: [] },
+      { id: 'b2', name: '부부 2쌍', type: 'couple', targetSize: 2, memberIds: [] },
+      { id: 'b3', name: '부부 3쌍', type: 'couple', targetSize: 2, memberIds: [] },
+      { id: 'b4', name: '카풀 1팀', type: 'carpool', targetSize: 4, memberIds: [] },
+      { id: 'b5', name: '카풀 2팀', type: 'carpool', targetSize: 4, memberIds: [] }
+    ];
+
+    const TEAM_META = [
+      { idx: 0, name: '1조', months: '1월 · 7월', accent: 'from-sky-600 to-blue-700', badgeBg: 'bg-sky-50 text-sky-800 border-sky-200' },
+      { idx: 1, name: '2조', months: '2월 · 8월', accent: 'from-indigo-600 to-violet-700', badgeBg: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+      { idx: 2, name: '3조', months: '3월 · 9월', accent: 'from-emerald-600 to-teal-700', badgeBg: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+      { idx: 3, name: '4조', months: '4월 · 10월', accent: 'from-amber-500 to-orange-600', badgeBg: 'bg-amber-50 text-amber-800 border-amber-200' },
+      { idx: 4, name: '5조', months: '5월 · 11월', accent: 'from-rose-500 to-pink-600', badgeBg: 'bg-rose-50 text-rose-800 border-rose-200' },
+      { idx: 5, name: '6조', months: '6월 · 12월', accent: 'from-slate-700 to-slate-900', badgeBg: 'bg-slate-100 text-slate-800 border-slate-300' }
+    ];
+
+    const PART_STYLE = {
+      '소프라노': 'bg-rose-50 text-rose-700 border-rose-200',
+      '알토': 'bg-amber-50 text-amber-700 border-amber-200',
+      '테너': 'bg-sky-50 text-sky-700 border-sky-200',
+      '베이스': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      '지휘자': 'bg-purple-50 text-purple-700 border-purple-200',
+      '반주자': 'bg-purple-50 text-purple-700 border-purple-200'
+    };
+
+    const STORAGE_KEY = 'gregorio_cleaning_draw_v1';
+
+    // ==================== 2. 상태 관리 ====================
+    let state = {
+      currentStep: 2, // 열자마자 부부 3쌍·카풀 2팀 묶음 지정 화면이 바로 보이도록 설정
+      members: JSON.parse(JSON.stringify(INITIAL_MEMBERS)),
+      bundles: JSON.parse(JSON.stringify(INITIAL_BUNDLES)),
+      selectedBundleId: 'b1',
+      step1PartFilter: '전체',
+      step1Search: '',
+      showInactive: false,
+      step2PartFilter: '전체',
+      step2Search: '',
+      balanceGender: true,
+      soundEnabled: true,
+      kakaoIncludeBundleTag: true,
+      teams: [[], [], [], [], [], []], // 각 조의 memberId 배열
+      lockedTeams: [false, false, false, false, false, false],
+      revealedTeams: [true, true, true, true, true, true],
+      lastDrawnAt: null,
+      isDrawing: false
+    };
+
+    let activeIntervals = [];
+    let activeTimeouts = [];
+    let confirmCallback = null;
+    let audioCtx = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.members) && parsed.members.length > 0) state.members = parsed.members;
+        if (Array.isArray(parsed.bundles) && parsed.bundles.length > 0) state.bundles = parsed.bundles;
+        if (Array.isArray(parsed.teams) && parsed.teams.length === 6) state.teams = parsed.teams;
+        if (Array.isArray(parsed.lockedTeams) && parsed.lockedTeams.length === 6) state.lockedTeams = parsed.lockedTeams;
+        if (typeof parsed.balanceGender === 'boolean') state.balanceGender = parsed.balanceGender;
+        if (typeof parsed.kakaoIncludeBundleTag === 'boolean') state.kakaoIncludeBundleTag = parsed.kakaoIncludeBundleTag;
+        if (parsed.lastDrawnAt) state.lastDrawnAt = parsed.lastDrawnAt;
+        if (state.bundles.length > 0 && !state.bundles.some(b => b.id === state.selectedBundleId)) {
+          state.selectedBundleId = state.bundles[0].id;
+        }
+      } catch (e) {
+        // localStorage 접근 불가 시 인메모리 동작
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          members: state.members,
+          bundles: state.bundles,
+          teams: state.teams,
+          lockedTeams: state.lockedTeams,
+          balanceGender: state.balanceGender,
+          kakaoIncludeBundleTag: state.kakaoIncludeBundleTag,
+          lastDrawnAt: state.lastDrawnAt
+        }));
+      } catch (e) {
+        // 무시
+      }
+    }
+
+    // ==================== 3. 유틸리티 함수 ====================
+    function getActiveMembers() {
+      return state.members.filter(m => m.active);
+    }
+
+    function getMemberById(id) {
+      return state.members.find(m => m.id === id);
+    }
+
+    function getBundleOfMember(memberId) {
+      return state.bundles.find(b => b.memberIds.includes(memberId)) || null;
+    }
+
+    function isMalePart(part) {
+      return part === '테너' || part === '베이스';
+    }
+
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function playChime(type = 'tick') {
+      if (!state.soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (type === 'tick') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520 + Math.random() * 180, now);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === 'reveal') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.start(now);
+          osc.stop(now + 0.42);
+        } else if (type === 'fanfare') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, i) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(freq, now + i * 0.09);
+            g.gain.setValueAtTime(0.09, now + i * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.35);
+            o.start(now + i * 0.09);
+            o.stop(now + i * 0.09 + 0.38);
+          });
+        }
+      } catch (e) {
+        // 오디오 실패 시 무음 처리
+      }
+    }
+
+    function showToast(message, tone = 'dark') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        dark: 'bg-slate-900 text-white',
+        success: 'bg-emerald-700 text-white',
+        warn: 'bg-amber-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[tone] || colors.dark} px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold mb-2 transition-all duration-300`;
+      el.textContent = message;
+      container.innerHTML = '';
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+      }, 2400);
+      setTimeout(() => {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 2800);
+    }
+
+    function openConfirmModal(title, msg, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMsg').textContent = msg;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    function clearTimers() {
+      activeIntervals.forEach(id => clearInterval(id));
+      activeTimeouts.forEach(id => clearTimeout(id));
+      activeIntervals = [];
+      activeTimeouts = [];
+      state.isDrawing = false;
+    }
+
+    function sanitizeBundles() {
+      const activeIds = new Set(getActiveMembers().map(m => m.id));
+      state.bundles.forEach(b => {
+        b.memberIds = b.memberIds.filter(id => activeIds.has(id));
+      });
+    }
+
+    // ==================== 4. 공정 추첨 알고리즘 ====================
+    function computeFairDraw() {
+      sanitizeBundles();
+      const activeMembers = getActiveMembers();
+      const total = activeMembers.length;
+
+      if (total < 6) {
+        return { error: '참여 단원이 최소 6명 이상이어야 6개 조를 편성할 수 있습니다.' };
+      }
+
+      // 잠금된 조에 속한 단원 추출
+      const lockedMemberSet = new Set();
+      const unlockedTeamIndices = [];
+      for (let t = 0; t < 6; t++) {
+        if (state.lockedTeams[t] && state.teams[t].length > 0) {
+          // 잠금된 조의 멤버가 현재도 active인지 확인
+          const validIds = state.teams[t].filter(id => activeMembers.some(m => m.id === id));
+          state.teams[t] = validIds;
+          validIds.forEach(id => lockedMemberSet.add(id));
+        } else {
+          unlockedTeamIndices.push(t);
+        }
+      }
+
+      if (unlockedTeamIndices.length === 0) {
+        return { error: '모든 조가 잠금 상태입니다. 재추첨할 조의 잠금을 해제해 주세요.' };
+      }
+
+      // 미잠금 단원 목록
+      const remainingMembers = activeMembers.filter(m => !lockedMemberSet.has(m.id));
+      const remTotal = remainingMembers.length;
+      const numUnlocked = unlockedTeamIndices.length;
+
+      // 미잠금 조별 목표 정원 계산 (예: 36명, 6조 -> [6,6,6,6,6,6], 37명 -> 1조만 7명 무작위)
+      const baseCap = Math.floor(remTotal / numUnlocked);
+      const extraCount = remTotal % numUnlocked;
+      const extraTeams = new Set(shuffleArray(unlockedTeamIndices).slice(0, extraCount));
+      const capacities = {};
+      unlockedTeamIndices.forEach(t => {
+        capacities[t] = baseCap + (extraTeams.has(t) ? 1 : 0);
+      });
+
+      // 미잠금 단원으로 구성된 묶음(2명 이상)과 개별 단원 분리
+      const validBundles = [];
+      const bundledIds = new Set();
+      state.bundles.forEach(b => {
+        const ids = b.memberIds.filter(id => !lockedMemberSet.has(id));
+        if (ids.length >= 2) {
+          validBundles.push({ id: b.id, name: b.name, memberIds: ids });
+          ids.forEach(id => bundledIds.add(id));
+        }
+      });
+
+      const maxCap = Math.max(...Object.values(capacities));
+      const oversized = validBundles.find(b => b.memberIds.length > maxCap);
+      if (oversized) {
+        return { error: `「${oversized.name}」 인원(${oversized.memberIds.length}명)이 조 정원(${maxCap}명)을 초과합니다. 묶음 인원을 조정해 주세요.` };
+      }
+
+      const singles = remainingMembers.filter(m => !bundledIds.has(m.id)).map(m => m.id);
+
+      // 최대 200회 시도하여 모든 묶음이 깨지지 않고 정원에 맞게 배정되도록 탐색
+      for (let attempt = 0; attempt < 200; attempt++) {
+        const resultTeams = state.teams.map((arr, idx) => state.lockedTeams[idx] ? arr.slice() : []);
+        const remCap = { ...capacities };
+
+        // 1) 큰 묶음부터 내림차순, 같은 크기는 랜덤 순서로 배정
+        const sortedBundles = shuffleArray(validBundles).sort((a, b) => b.memberIds.length - a.memberIds.length);
+        let placedAll = true;
+
+        for (const bundle of sortedBundles) {
+          const candidates = shuffleArray(unlockedTeamIndices).filter(t => remCap[t] >= bundle.memberIds.length);
+          if (candidates.length === 0) {
+            placedAll = false;
+            break;
+          }
+          // 성부 균형 ON이면 남성 수가 적은 후보 조 우선
+          let chosen = candidates[0];
+          if (state.balanceGender) {
+            const bundleMales = bundle.memberIds.filter(id => isMalePart(getMemberById(id)?.part)).length;
+            if (bundleMales > 0) {
+              candidates.sort((tA, tB) => {
+                const mA = resultTeams[tA].filter(id => isMalePart(getMemberById(id)?.part)).length;
+                const mB = resultTeams[tB].filter(id => isMalePart(getMemberById(id)?.part)).length;
+                return mA - mB;
+              });
+              chosen = candidates[0];
+            }
+          }
+          resultTeams[chosen].push(...bundle.memberIds);
+          remCap[chosen] -= bundle.memberIds.length;
+        }
+
+        if (!placedAll) continue;
+
+        // 2) 남은 개별 단원 배정
+        if (state.balanceGender) {
+          const maleSingles = shuffleArray(singles.filter(id => isMalePart(getMemberById(id)?.part)));
+          const femaleSingles = shuffleArray(singles.filter(id => !isMalePart(getMemberById(id)?.part)));
+
+          // 남성 단원 먼저 현재 남성 수가 적은 조에 균등 배정
+          for (const id of maleSingles) {
+            const candidates = shuffleArray(unlockedTeamIndices).filter(t => remCap[t] > 0);
+            candidates.sort((tA, tB) => {
+              const mA = resultTeams[tA].filter(mid => isMalePart(getMemberById(mid)?.part)).length;
+              const mB = resultTeams[tB].filter(mid => isMalePart(getMemberById(mid)?.part)).length;
+              return mA - mB;
+            });
+            const chosen = candidates[0];
+            resultTeams[chosen].push(id);
+            remCap[chosen] -= 1;
+          }
+          // 여성 단원 남은 자리에 무작위 배정
+          for (const id of femaleSingles) {
+            const candidates = shuffleArray(unlockedTeamIndices).filter(t => remCap[t] > 0);
+            const chosen = candidates[0];
+            resultTeams[chosen].push(id);
+            remCap[chosen] -= 1;
+          }
+        } else {
+          const shuffledSingles = shuffleArray(singles);
+          for (const id of shuffledSingles) {
+            const candidates = shuffleArray(unlockedTeamIndices).filter(t => remCap[t] > 0);
+            const chosen = candidates[0];
+            resultTeams[chosen].push(id);
+            remCap[chosen] -= 1;
+          }
+        }
+
+        // 조 내부 정렬: 묶음 멤버끼리 보기 좋게 모으고, 그 다음 파트순
+        const partOrder = { '소프라노': 1, '알토': 2, '테너': 3, '베이스': 4, '지휘자': 5, '반주자': 6 };
+        unlockedTeamIndices.forEach(t => {
+          resultTeams[t].sort((a, b) => {
+            const bA = getBundleOfMember(a)?.id || 'zzz';
+            const bB = getBundleOfMember(b)?.id || 'zzz';
+            if (bA !== bB) return bA.localeCompare(bB);
+            const pA = partOrder[getMemberById(a)?.part] || 9;
+            const pB = partOrder[getMemberById(b)?.part] || 9;
+            if (pA !== pB) return pA - pB;
+            return (getMemberById(a)?.name || '').localeCompare(getMemberById(b)?.name || '', 'ko');
+          });
+        });
+
+        return { teams: resultTeams, unlockedTeamIndices };
+      }
+
+      return { error: '현재 묶음 조합으로는 6개 조 정원에 맞게 배치할 수 없습니다. 일부 묶음 인원을 조정해 주세요.' };
+    }
+
+    // ==================== 5. 추첨 실행 (애니메이션 포함) ====================
+    function runDraw(oneByOne = false) {
+      if (state.isDrawing) return;
+      clearTimers();
+
+      const res = computeFairDraw();
+      if (res.error) {
+        showToast(res.error, 'error');
+        return;
+      }
+
+      const finalTeams = res.teams;
+      const targetIndices = res.unlockedTeamIndices;
+      state.isDrawing = true;
+      setDrawButtonsDisabled(true);
+
+      // 잠금되지 않은 조 숨김(셔플 표시)
+      state.revealedTeams = [0, 1, 2, 3, 4, 5].map(idx => state.lockedTeams[idx]);
+      renderTeamsGrid(true);
+
+      const activePool = getActiveMembers();
+
+      if (!oneByOne) {
+        // 6개 조 동시 셔플 후 공개
+        const iv = setInterval(() => {
+          playChime('tick');
+          targetIndices.forEach(t => {
+            const previewIds = shuffleArray(activePool).slice(0, finalTeams[t].length).map(m => m.id);
+            state.teams[t] = previewIds;
+          });
+          renderTeamsGrid(true);
+        }, 90);
+        activeIntervals.push(iv);
+
+        const to = setTimeout(() => {
+          clearInterval(iv);
+          state.teams = finalTeams;
+          state.revealedTeams = [true, true, true, true, true, true];
+          state.lastDrawnAt = new Date().toLocaleString('ko-KR', {
+            year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+          });
+          state.isDrawing = false;
+          setDrawButtonsDisabled(false);
+          saveState();
+          renderTeamsGrid(false);
+          renderKakaoPreview();
+          playChime('fanfare');
+          fireConfetti();
+          showToast('6개 조 청소 당번 추첨이 완료되었습니다!', 'success');
+        }, 1150);
+        activeTimeouts.push(to);
+      } else {
+        // 한 조씩 순차 공개
+        let step = 0;
+        function revealNext() {
+          if (step >= targetIndices.length) {
+            state.lastDrawnAt = new Date().toLocaleString('ko-KR', {
+              year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+            });
+            state.isDrawing = false;
+            setDrawButtonsDisabled(false);
+            saveState();
+            renderTeamsGrid(false);
+            renderKakaoPreview();
+            playChime('fanfare');
+            fireConfetti();
+            showToast('모든 조 공개가 완료되었습니다!', 'success');
+            return;
+          }
+
+          const tIdx = targetIndices[step];
+          const iv = setInterval(() => {
+            playChime('tick');
+            state.teams[tIdx] = shuffleArray(activePool).slice(0, finalTeams[tIdx].length).map(m => m.id);
+            renderTeamsGrid(true, tIdx);
+          }, 80);
+          activeIntervals.push(iv);
+
+          const to = setTimeout(() => {
+            clearInterval(iv);
+            state.teams[tIdx] = finalTeams[tIdx];
+            state.revealedTeams[tIdx] = true;
+            playChime('reveal');
+            renderTeamsGrid(true, -1);
+            step += 1;
+            const nextTo = setTimeout(revealNext, 260);
+            activeTimeouts.push(nextTo);
+          }, 680);
+          activeTimeouts.push(to);
+        }
+        revealNext();
+      }
+    }
+
+    function setDrawButtonsDisabled(disabled) {
+      const b1 = document.getElementById('drawAllBtn');
+      const b2 = document.getElementById('drawOneByOneBtn');
+      if (b1) b1.disabled = disabled;
+      if (b2) b2.disabled = disabled;
+      [b1, b2].forEach(b => {
+        if (!b) return;
+        b.classList.toggle('opacity-60', disabled);
+        b.classList.toggle('cursor-not-allowed', disabled);
+      });
+    }
+
+    function fireConfetti() {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 70,
+          spread: 65,
+          origin: { y: 0.65 },
+          colors: ['#1b2a4a', '#f59e0b', '#10b981', '#3b82f6']
+        });
+      }
+    }
+
+    // ==================== 6. 카카오톡 텍스트 생성 및 복사 / CSV ====================
+    function buildKakaoText() {
+      const hasResult = state.teams.some(t => t.length > 0);
+      if (!hasResult) {
+        return '아직 추첨 결과가 없습니다.\n위 [6개 조 한 번에 추첨] 또는 [한 조씩 공개 추첨] 버튼을 눌러 추첨을 진행해 주세요.';
+      }
+
+      const activeTotal = getActiveMembers().length;
+      const lines = [
+        '🎵 [2027년 성 그레고리오 성가대 월별 청소 당번 안내] 🎵',
+        `총 ${activeTotal}명 · 6개 조 (상·하반기 각 1개월 담당)`,
+        ''
+      ];
+
+      TEAM_META.forEach((meta, idx) => {
+        const ids = state.teams[idx] || [];
+        lines.push(`■ ${meta.name} (${meta.months}) — ${ids.length}명`);
+        const formatted = ids.map(id => {
+          const m = getMemberById(id);
+          if (!m) return '';
+          const b = getBundleOfMember(id);
+          const tag = (state.kakaoIncludeBundleTag && b && b.memberIds.length >= 2) ? `[${b.name}]` : '';
+          return `${m.name}(${m.baptismal})${tag}`;
+        }).filter(Boolean);
+        lines.push(`  ${formatted.join(', ')}`);
+        lines.push('');
+      });
+
+      lines.push('※ 해당 월 연습실 청소 및 실내 정리를 부탁드립니다.');
+      lines.push('※ 개인 사정으로 일정 조정이 필요할 경우 조원 간 상의해 주세요. 감사합니다 🙏');
+      return lines.join('\n');
+    }
+
+    function copyKakaoText() {
+      const hasResult = state.teams.some(t => t.length > 0);
+      if (!hasResult) {
+        showToast('먼저 추첨을 진행해 주세요.', 'warn');
+        return;
+      }
+      const text = buildKakaoText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('카카오톡 공유용 텍스트가 복사되었습니다!', 'success');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('카카오톡 공유용 텍스트가 복사되었습니다!', 'success');
+      } catch (e) {
+        showToast('복사에 실패했습니다. 미리보기 영역을 직접 선택해 복사해 주세요.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadCsv() {
+      const hasResult = state.teams.some(t => t.length > 0);
+      if (!hasResult) {
+        showToast('먼저 추첨을 진행해 주세요.', 'warn');
+        return;
+      }
+      const rows = [['조', '담당월', '파트', '이름', '세례명', '직책', '묶음구분']];
+      TEAM_META.forEach((meta, idx) => {
+        (state.teams[idx] || []).forEach(id => {
+          const m = getMemberById(id);
+          if (!m) return;
+          const b = getBundleOfMember(id);
+          rows.push([
+            meta.name,
+            meta.months,
+            m.part,
+            m.name,
+            m.baptismal,
+            m.role || '',
+            (b && b.memberIds.length >= 2) ? b.name : '개별'
+          ]);
+        });
+      });
+
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '2027_성그레고리오성가대_청소당번표.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV 파일이 저장되었습니다.', 'success');
+    }
+
+    // ==================== 7. 렌더링 함수 ====================
+    function renderAll() {
+      sanitizeBundles();
+      renderNavigation();
+      renderStatusBanner();
+      renderStep1();
+      renderStep2();
+      renderStep3();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function renderNavigation() {
+      const activeCount = getActiveMembers().length;
+      const filledBundles = state.bundles.filter(b => b.memberIds.length >= 2).length;
+
+      document.getElementById('navActiveCount').textContent = `${activeCount}명`;
+      document.getElementById('navGroupCount').textContent = `${filledBundles}/${state.bundles.length}`;
+
+      document.querySelectorAll('.step-tab').forEach(btn => {
+        const s = Number(btn.dataset.step);
+        const isCurrent = s === state.currentStep;
+        const num = btn.querySelector('.step-num');
+        const badge = btn.querySelector('span[id^="nav"]');
+
+        if (isCurrent) {
+          btn.className = 'step-tab flex-1 min-w-[120px] flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-[#1b2a4a] shadow-sm transition';
+          num.className = 'step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold bg-[#1b2a4a] text-white';
+          if (badge) badge.className = 'px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900';
+        } else {
+          btn.className = 'step-tab flex-1 min-w-[120px] flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:bg-white/10 transition';
+          num.className = 'step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold bg-white/15 text-slate-200';
+          if (badge) badge.className = 'px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-white/10 text-slate-200';
+        }
+      });
+
+      document.getElementById('step1Section').classList.toggle('hidden', state.currentStep !== 1);
+      document.getElementById('step2Section').classList.toggle('hidden', state.currentStep !== 2);
+      document.getElementById('step3Section').classList.toggle('hidden', state.currentStep !== 3);
+
+      // 효과음 버튼 아이콘 업데이트
+      const soundBtn = document.getElementById('soundToggleBtn');
+      soundBtn.innerHTML = state.soundEnabled
+        ? '<i data-lucide="volume-2" class="w-4 h-4"></i><span class="hidden sm:inline">효과음 ON</span>'
+        : '<i data-lucide="volume-x" class="w-4 h-4 text-slate-400"></i><span class="hidden sm:inline text-slate-400">음소거</span>';
+    }
+
+    function renderStatusBanner() {
+      const banner = document.getElementById('statusBanner');
+      const activeCount = getActiveMembers().length;
+      const base = Math.floor(activeCount / 6);
+      const rem = activeCount % 6;
+      const bundleCount = state.bundles.filter(b => b.memberIds.length >= 2).length;
+      const bundledPeople = state.bundles.reduce((acc, b) => acc + (b.memberIds.length >= 2 ? b.memberIds.length : 0), 0);
+
+      let toneClass = 'bg-emerald-50 border-emerald-200 text-emerald-900';
+      let msgHtml = '';
+      if (activeCount === 36) {
+        msgHtml = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+            <div>
+              <span class="font-bold">참여 단원 36명 (6개 조 × 각 6명 균등 배정)</span>
+              <span class="text-emerald-700 ml-1.5 text-xs">묶음 ${bundleCount}팀(${bundledPeople}명) · 개별 ${activeCount - bundledPeople}명</span>
+            </div>
+          </div>`;
+      } else if (activeCount === 37) {
+        toneClass = 'bg-amber-50 border-amber-200 text-amber-950';
+        msgHtml = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+            <div>
+              <span class="font-bold">현재 활동 단원 37명</span>
+              <span class="text-amber-800 ml-1 text-xs">36명(각 6명)으로 맞추려면 1단계에서 1명을 제외하세요. 그대로 추첨하면 1개 조만 7명으로 배정됩니다.</span>
+            </div>
+          </div>`;
+      } else {
+        toneClass = 'bg-sky-50 border-sky-200 text-sky-950';
+        const dist = rem === 0 ? `각 ${base}명 균등` : `${6 - rem}개 조 ${base}명, ${rem}개 조 ${base + 1}명`;
+        msgHtml = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
+            <div>
+              <span class="font-bold">참여 단원 ${activeCount}명 (${dist})</span>
+              <span class="text-sky-800 ml-1.5 text-xs">묶음 ${bundleCount}팀(${bundledPeople}명) · 개별 ${activeCount - bundledPeople}명</span>
+            </div>
+          </div>`;
+      }
+
+      const quickAction = state.currentStep !== 1 && activeCount === 37
+        ? `<button id="bannerGoStep1Btn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 transition">1명 제외하러 가기</button>`
+        : `<button id="bannerGoStep3Btn" type="button" class="px-3 py-1.5 rounded-lg bg-[#1b2a4a] hover:bg-[#273c68] text-white text-xs font-bold shrink-0 transition">${state.currentStep === 3 ? '묶음 수정하기' : '바로 추첨하기'}</button>`;
+
+      banner.className = `no-print rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-sm shadow-sm ${toneClass}`;
+      banner.innerHTML = msgHtml + quickAction;
+
+      const b1 = document.getElementById('bannerGoStep1Btn');
+      if (b1) b1.addEventListener('click', () => { state.currentStep = 1; renderAll(); });
+      const b3 = document.getElementById('bannerGoStep3Btn');
+      if (b3) b3.addEventListener('click', () => {
+        state.currentStep = state.currentStep === 3 ? 2 : 3;
+        renderAll();
+      });
+    }
+
+    // ---------- STEP 1 렌더 ----------
+    function renderStep1() {
+      const parts = ['전체', '소프라노', '알토', '테너', '베이스'];
+      const partBar = document.getElementById('partFilterBar');
+      partBar.innerHTML = parts.map(p => {
+        const count = p === '전체'
+          ? state.members.filter(m => m.active).length
+          : state.members.filter(m => m.active && m.part === p).length;
+        const activeCls = state.step1PartFilter === p
+          ? 'bg-[#1b2a4a] text-white border-[#1b2a4a]'
+          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+        return `<button data-part="${p}" type="button" class="step1-part-btn px-3 py-1.5 rounded-lg border text-xs font-semibold shrink-0 transition ${activeCls}">${p} <span class="opacity-80">(${count})</span></button>`;
+      }).join('');
+
+      partBar.querySelectorAll('.step1-part-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.step1PartFilter = btn.dataset.part;
+          renderStep1();
+        });
+      });
+
+      const toggleInactiveBtn = document.getElementById('toggleInactiveBtn');
+      toggleInactiveBtn.textContent = state.showInactive ? '지휘·반주·휴단 숨기기' : '지휘·반주·휴단 보기 (6명)';
+
+      const q = state.step1Search.trim().toLowerCase();
+      const filtered = state.members.filter(m => {
+        if (!state.showInactive && m.defaultStatus !== '활동' && !m.active) return false;
+        if (state.step1PartFilter !== '전체' && m.part !== state.step1PartFilter) return false;
+        if (q && !(m.name.toLowerCase().includes(q) || m.baptismal.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const grid = document.getElementById('memberListGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-8 text-center text-sm text-slate-400">검색 조건에 맞는 단원이 없습니다.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(m => {
+        const bundle = getBundleOfMember(m.id);
+        const cardStyle = m.active
+          ? 'bg-white border-slate-200 hover:border-[#1b2a4a]/50'
+          : 'bg-slate-50 border-slate-200/70 opacity-65 hover:opacity-90';
+        const pStyle = PART_STYLE[m.part] || 'bg-slate-100 text-slate-700 border-slate-200';
+        const statusTag = m.defaultStatus !== '활동'
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600">${m.defaultStatus}</span>`
+          : '';
+        const roleTag = m.role
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">${m.role}</span>`
+          : '';
+        const bundleTag = bundle
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">${bundle.name}</span>`
+          : '';
+
+        return `
+          <button data-mid="${m.id}" type="button" class="toggle-member-btn text-left p-3 rounded-xl border transition flex items-center justify-between gap-2 ${cardStyle}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-sm text-slate-900">${m.name}</span>
+                <span class="text-xs text-slate-500">${m.baptismal}</span>
+                ${roleTag}${statusTag}${bundleTag}
+              </div>
+              <div class="mt-1">
+                <span class="inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold ${pStyle}">${m.part}</span>
+              </div>
+            </div>
+            <div class="shrink-0">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${m.active ? 'bg-[#1b2a4a] text-white' : 'bg-slate-200 text-slate-500'}">
+                ${m.active ? '참여' : '제외'}
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.toggle-member-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = getMemberById(btn.dataset.mid);
+          if (!m) return;
+          m.active = !m.active;
+          if (!m.active) sanitizeBundles();
+          saveState();
+          renderAll();
+        });
+      });
+    }
+
+    // ---------- STEP 2 렌더 ----------
+    function renderStep2() {
+      const slotsList = document.getElementById('bundleSlotsList');
+      slotsList.innerHTML = state.bundles.map(b => {
+        const isSelected = b.id === state.selectedBundleId;
+        const icon = b.type === 'couple' ? '💑' : (b.type === 'carpool' ? '🚗' : '🤝');
+        const isFilled = b.memberIds.length >= b.targetSize;
+        const ring = isSelected
+          ? 'border-amber-500 ring-2 ring-amber-400/30 bg-amber-50/40'
+          : 'border-slate-200 bg-white hover:border-slate-300';
+
+        const chips = b.memberIds.length === 0
+          ? `<span class="text-xs text-slate-400 italic">오른쪽 명단에서 단원을 클릭해 추가하세요</span>`
+          : b.memberIds.map(id => {
+              const m = getMemberById(id);
+              if (!m) return '';
+              return `
+                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-800 shadow-2xs">
+                  ${m.name} <span class="text-[10px] text-slate-400">${m.part.slice(0, 1)}</span>
+                  <button data-bid="${b.id}" data-mid="${id}" type="button" class="remove-from-bundle-btn ml-0.5 text-slate-400 hover:text-rose-600" title="제외">×</button>
+                </span>`;
+            }).join('');
+
+        return `
+          <div data-bid="${b.id}" class="select-bundle-card p-3.5 rounded-xl border cursor-pointer transition space-y-2 ${ring}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-base">${icon}</span>
+                <span class="font-bold text-sm text-slate-900">${b.name}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isFilled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+                  ${b.memberIds.length}명${b.targetSize ? ` / 권장 ${b.targetSize}명` : ''}
+                </span>
+              </div>
+              ${state.bundles.length > 1 ? `<button data-bid="${b.id}" type="button" class="delete-bundle-btn text-slate-400 hover:text-rose-600 p-1 rounded" title="묶음 삭제">✕</button>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${chips}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      slotsList.querySelectorAll('.select-bundle-card').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.remove-from-bundle-btn') || e.target.closest('.delete-bundle-btn')) return;
+          state.selectedBundleId = card.dataset.bid;
+          renderStep2();
+        });
+      });
+
+      slotsList.querySelectorAll('.remove-from-bundle-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const b = state.bundles.find(x => x.id === btn.dataset.bid);
+          if (b) {
+            b.memberIds = b.memberIds.filter(id => id !== btn.dataset.mid);
+            saveState();
+            renderAll();
+          }
+        });
+      });
+
+      slotsList.querySelectorAll('.delete-bundle-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.bundles = state.bundles.filter(x => x.id !== btn.dataset.bid);
+          if (state.selectedBundleId === btn.dataset.bid && state.bundles.length > 0) {
+            state.selectedBundleId = state.bundles[0].id;
+          }
+          saveState();
+          renderAll();
+        });
+      });
+
+      const activeBundle = state.bundles.find(b => b.id === state.selectedBundleId) || state.bundles[0];
+      if (activeBundle) {
+        const icon = activeBundle.type === 'couple' ? '💑' : (activeBundle.type === 'carpool' ? '🚗' : '🤝');
+        document.getElementById('activeBundleTitle').textContent = `${icon} ${activeBundle.name} (${activeBundle.memberIds.length}명 선택됨)`;
+      }
+
+      // 파트 탭
+      const parts = ['전체', '소프라노', '알토', '테너', '베이스'];
+      const tabBox = document.getElementById('bundlePartTabs');
+      tabBox.innerHTML = parts.map(p => {
+        const cls = state.step2PartFilter === p
+          ? 'bg-amber-600 text-white border-amber-600'
+          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+        return `<button data-part="${p}" type="button" class="step2-part-btn px-3 py-1.5 rounded-lg border text-xs font-semibold shrink-0 transition ${cls}">${p}</button>`;
+      }).join('');
+
+      tabBox.querySelectorAll('.step2-part-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.step2PartFilter = btn.dataset.part;
+          renderStep2();
+        });
+      });
+
+      // 참여 단원 칩 피커
+      const q = state.step2Search.trim().toLowerCase();
+      const activeMembers = getActiveMembers().filter(m => {
+        if (state.step2PartFilter !== '전체' && m.part !== state.step2PartFilter) return false;
+        if (q && !(m.name.toLowerCase().includes(q) || m.baptismal.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const picker = document.getElementById('bundleMemberPicker');
+      if (activeMembers.length === 0) {
+        picker.innerHTML = `<div class="col-span-full py-8 text-center text-sm text-slate-400">표시할 참여 단원이 없습니다.</div>`;
+        return;
+      }
+
+      picker.innerHTML = activeMembers.map(m => {
+        const ownerBundle = getBundleOfMember(m.id);
+        const inCurrent = ownerBundle && ownerBundle.id === state.selectedBundleId;
+        const inOther = ownerBundle && ownerBundle.id !== state.selectedBundleId;
+        const pStyle = PART_STYLE[m.part] || 'bg-slate-100 text-slate-700 border-slate-200';
+
+        let btnCls = 'bg-white border-slate-200 hover:border-amber-400 hover:bg-amber-50/30';
+        let badgeHtml = `<span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${pStyle}">${m.part.slice(0, 2)}</span>`;
+
+        if (inCurrent) {
+          btnCls = 'bg-amber-500 text-white border-amber-600 shadow-sm';
+          badgeHtml = `<span class="px-1.5 py-0.5 rounded bg-white/20 text-white text-[10px] font-bold">선택됨 ✓</span>`;
+        } else if (inOther) {
+          btnCls = 'bg-slate-100 border-slate-200 text-slate-400 opacity-75 hover:opacity-100';
+          badgeHtml = `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-bold">${ownerBundle.name}</span>`;
+        }
+
+        return `
+          <button data-mid="${m.id}" type="button" class="pick-member-btn p-2.5 rounded-xl border text-left transition flex flex-col justify-between gap-1 ${btnCls}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-sm truncate">${m.name}</span>
+              ${badgeHtml}
+            </div>
+            <span class="text-[11px] ${inCurrent ? 'text-amber-100' : 'text-slate-500'} truncate">${m.baptismal}${m.role ? ' · ' + m.role : ''}</span>
+          </button>
+        `;
+      }).join('');
+
+      picker.querySelectorAll('.pick-member-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mid = btn.dataset.mid;
+          const targetBundle = state.bundles.find(b => b.id === state.selectedBundleId);
+          if (!targetBundle) return;
+
+          const currentOwner = getBundleOfMember(mid);
+          if (currentOwner && currentOwner.id === targetBundle.id) {
+            targetBundle.memberIds = targetBundle.memberIds.filter(id => id !== mid);
+          } else {
+            // 다른 묶음에 속해있었다면 이동
+            if (currentOwner) {
+              currentOwner.memberIds = currentOwner.memberIds.filter(id => id !== mid);
+            }
+            if (targetBundle.memberIds.length >= 6) {
+              showToast('한 묶음에는 최대 6명까지만 지정할 수 있습니다.', 'warn');
+              return;
+            }
+            targetBundle.memberIds.push(mid);
+          }
+          saveState();
+          renderAll();
+        });
+      });
+    }
+
+    // ---------- STEP 3 렌더 ----------
+    function renderStep3() {
+      document.getElementById('balanceGenderToggle').checked = state.balanceGender;
+      document.getElementById('kakaoIncludeBundleTag').checked = state.kakaoIncludeBundleTag;
+
+      const summary = document.getElementById('drawBundleSummary');
+      const activeBundles = state.bundles.filter(b => b.memberIds.length >= 2);
+      if (activeBundles.length === 0) {
+        summary.innerHTML = `<span class="text-slate-500">지정된 묶음 없음 (전원 개별 무작위 추첨) · <button id="jumpToBundleBtn" type="button" class="text-amber-700 underline font-semibold">묶음 지정하기</button></span>`;
+        const jb = document.getElementById('jumpToBundleBtn');
+        if (jb) jb.addEventListener('click', () => { state.currentStep = 2; renderAll(); });
+      } else {
+        summary.innerHTML = `<span class="font-bold text-slate-700">적용 묶음:</span>` + activeBundles.map(b => {
+          const icon = b.type === 'couple' ? '💑' : (b.type === 'carpool' ? '🚗' : '🤝');
+          const names = b.memberIds.map(id => getMemberById(id)?.name || '').join('·');
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 font-semibold">${icon} ${b.name} (${b.memberIds.length}명: ${names})</span>`;
+        }).join('');
+      }
+
+      renderTeamsGrid(false);
+      renderKakaoPreview();
+    }
+
+    function renderTeamsGrid(isShuffling = false, activeShufflingIdx = -2) {
+      const grid = document.getElementById('teamsGrid');
+      const hasAnyResult = state.teams.some(t => t.length > 0);
+
+      grid.innerHTML = TEAM_META.map((meta, idx) => {
+        const ids = state.teams[idx] || [];
+        const isLocked = state.lockedTeams[idx];
+        const isRevealed = state.revealedTeams[idx];
+        const cardShuffling = isShuffling && !isLocked && (activeShufflingIdx === -2 || activeShufflingIdx === idx);
+
+        const maleCount = ids.filter(id => isMalePart(getMemberById(id)?.part)).length;
+        const femaleCount = ids.length - maleCount;
+
+        let bodyHtml = '';
+        if (!hasAnyResult && !isShuffling) {
+          bodyHtml = `
+            <div class="py-8 text-center space-y-1.5">
+              <div class="text-2xl opacity-35">🎲</div>
+              <p class="text-xs text-slate-400">추첨 버튼을 누르면<br/>${meta.months} 당번이 배정됩니다</p>
+            </div>`;
+        } else if (isShuffling && !isRevealed && activeShufflingIdx !== -2 && activeShufflingIdx !== idx) {
+          bodyHtml = `
+            <div class="py-8 text-center space-y-1.5">
+              <div class="text-2xl opacity-40">⏳</div>
+              <p class="text-xs text-slate-400 font-medium">추첨 대기 중...</p>
+            </div>`;
+        } else {
+          bodyHtml = `<ul class="space-y-1.5">` + ids.map(id => {
+            const m = getMemberById(id);
+            if (!m) return '';
+            const b = getBundleOfMember(id);
+            const pStyle = PART_STYLE[m.part] || 'bg-slate-100 text-slate-700 border-slate-200';
+            const bTag = (b && b.memberIds.length >= 2)
+              ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold shrink-0">${b.type === 'couple' ? '💑' : '🚗'} ${b.name}</span>`
+              : '';
+            return `
+              <li class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50/90 border border-slate-100">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold shrink-0 ${pStyle}">${m.part.slice(0, 1)}</span>
+                  <span class="font-bold text-sm text-slate-900 truncate">${m.name}</span>
+                  <span class="text-xs text-slate-500 truncate">${m.baptismal}</span>
+                </div>
+                ${bTag}
+              </li>`;
+          }).join('') + `</ul>`;
+        }
+
+        return `
+          <div class="team-card bg-white rounded-2xl border ${isLocked ? 'border-amber-400 ring-2 ring-amber-300/40' : 'border-slate-200/90'} shadow-sm overflow-hidden flex flex-col ${cardShuffling ? 'shuffling-card' : (hasAnyResult && !isShuffling ? 'reveal-pop' : '')}">
+            <div class="bg-gradient-to-r ${meta.accent} px-4 py-3 text-white flex items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-base font-extrabold">${meta.name}</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-white/20 text-white text-xs font-bold">${meta.months}</span>
+                </div>
+                <p class="text-[11px] text-white/85 mt-0.5">
+                  ${ids.length > 0 ? `총 ${ids.length}명 (여 ${femaleCount} · 남 ${maleCount})` : '배정 전'}
+                </p>
+              </div>
+              ${hasAnyResult && !isShuffling ? `
+                <button data-tidx="${idx}" type="button" class="lock-team-btn no-print inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition ${isLocked ? 'bg-amber-300 text-slate-900' : 'bg-white/15 hover:bg-white/25 text-white'}" title="이 조 고정하기">
+                  <span>${isLocked ? '🔒 고정됨' : '🔓 고정'}</span>
+                </button>` : ''}
+            </div>
+            <div class="p-3.5 flex-1">
+              ${bodyHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.lock-team-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.tidx);
+          state.lockedTeams[idx] = !state.lockedTeams[idx];
+          saveState();
+          renderTeamsGrid(false);
+          showToast(state.lockedTeams[idx] ? `${idx + 1}조를 고정했습니다. 재추첨 시 유지됩니다.` : `${idx + 1}조 고정을 해제했습니다.`);
+        });
+      });
+    }
+
+    function renderKakaoPreview() {
+      document.getElementById('kakaoPreviewBox').textContent = buildKakaoText();
+      document.getElementById('drawTimestampLabel').textContent = state.lastDrawnAt ? `추첨 시각: ${state.lastDrawnAt}` : '추첨 전';
+      const printSub = document.getElementById('printSubtitle');
+      if (printSub) {
+        printSub.textContent = `천주교 청수성당 교중미사 성가대 · 총 ${getActiveMembers().length}명 (${state.lastDrawnAt || '작성일 미정'})`;
+      }
+    }
+
+    // ==================== 8. 이벤트 바인딩 ====================
+    function bindEvents() {
+      // 스텝 탭
+      document.querySelectorAll('.step-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.isDrawing) return;
+          state.currentStep = Number(btn.dataset.step);
+          renderAll();
+        });
+      });
+
+      document.getElementById('goStep2FromStep1Btn').addEventListener('click', () => {
+        state.currentStep = 2;
+        renderAll();
+      });
+      document.getElementById('goStep3FromStep2Btn').addEventListener('click', () => {
+        state.currentStep = 3;
+        renderAll();
+      });
+
+      // 효과음 토글
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        renderNavigation();
+        if (window.lucide) window.lucide.createIcons();
+        showToast(state.soundEnabled ? '효과음이 켜졌습니다.' : '효과음이 음소거되었습니다.');
+      });
+
+      // 전체 초기화
+      document.getElementById('resetAllBtn').addEventListener('click', () => {
+        openConfirmModal(
+          '전체 초기화',
+          '단원 참여 설정, 부부·카풀 묶음, 추첨 결과를 모두 2027년 기본 명단 상태로 되돌리시겠습니까?',
+          () => {
+            clearTimers();
+            state.members = JSON.parse(JSON.stringify(INITIAL_MEMBERS));
+            state.bundles = JSON.parse(JSON.stringify(INITIAL_BUNDLES));
+            state.selectedBundleId = 'b1';
+            state.teams = [[], [], [], [], [], []];
+            state.lockedTeams = [false, false, false, false, false, false];
+            state.revealedTeams = [true, true, true, true, true, true];
+            state.lastDrawnAt = null;
+            saveState();
+            renderAll();
+            showToast('초기화되었습니다.', 'success');
+          }
+        );
+      });
+
+      // Step 1 검색 및 휴단자 토글
+      document.getElementById('memberSearchInput').addEventListener('input', (e) => {
+        state.step1Search = e.target.value;
+        renderStep1();
+      });
+      document.getElementById('toggleInactiveBtn').addEventListener('click', () => {
+        state.showInactive = !state.showInactive;
+        renderStep1();
+      });
+
+      // 신규 단원 추가 모달
+      const addModal = document.getElementById('addMemberModal');
+      document.getElementById('openAddMemberBtn').addEventListener('click', () => {
+        addModal.classList.remove('hidden');
+        document.getElementById('newMemberName').focus();
+      });
+      document.getElementById('closeAddMemberModalBtn').addEventListener('click', () => addModal.classList.add('hidden'));
+      document.getElementById('cancelAddMemberBtn').addEventListener('click', () => addModal.classList.add('hidden'));
+      document.getElementById('addMemberForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('newMemberName').value.trim();
+        const baptismal = document.getElementById('newMemberBaptismal').value.trim() || '-';
+        const part = document.getElementById('newMemberPart').value;
+        if (!name) return;
+        state.members.push({
+          id: 'custom_' + Date.now(),
+          part,
+          name,
+          baptismal,
+          role: '신규',
+          active: true,
+          defaultStatus: '활동'
+        });
+        document.getElementById('newMemberName').value = '';
+        document.getElementById('newMemberBaptismal').value = '';
+        addModal.classList.add('hidden');
+        saveState();
+        renderAll();
+        showToast(`${name} (${baptismal}) 단원이 추가되었습니다.`, 'success');
+      });
+
+      // Step 2 검색, 묶음 추가, 예시 채우기, 비우기
+      document.getElementById('bundleSearchInput').addEventListener('input', (e) => {
+        state.step2Search = e.target.value;
+        renderStep2();
+      });
+      document.getElementById('addCustomGroupBtn').addEventListener('click', () => {
+        const nextNum = state.bundles.length + 1;
+        const newId = 'b_' + Date.now();
+        state.bundles.push({
+          id: newId,
+          name: `추가 묶음 ${nextNum}`,
+          type: 'etc',
+          targetSize: 2,
+          memberIds: []
+        });
+        state.selectedBundleId = newId;
+        saveState();
+        renderAll();
+      });
+      document.getElementById('fillSampleBundlesBtn').addEventListener('click', () => {
+        const active = getActiveMembers();
+        const females = active.filter(m => !isMalePart(m.part)).map(m => m.id);
+        const males = active.filter(m => isMalePart(m.part)).map(m => m.id);
+        if (females.length < 11 || males.length < 3) {
+          showToast('예시 묶음을 채우기 위한 참여 인원이 부족합니다.', 'warn');
+          return;
+        }
+        state.bundles = [
+          { id: 'b1', name: '부부 1쌍', type: 'couple', targetSize: 2, memberIds: [males[0], females[0]] },
+          { id: 'b2', name: '부부 2쌍', type: 'couple', targetSize: 2, memberIds: [males[1], females[1]] },
+          { id: 'b3', name: '부부 3쌍', type: 'couple', targetSize: 2, memberIds: [males[2], females[2]] },
+          { id: 'b4', name: '카풀 1팀', type: 'carpool', targetSize: 4, memberIds: [females[3], females[4], females[5], females[6]] },
+          { id: 'b5', name: '카풀 2팀', type: 'carpool', targetSize: 4, memberIds: [females[7], females[8], females[9], females[10]] }
+        ];
+        state.selectedBundleId = 'b1';
+        saveState();
+        renderAll();
+        showToast('테스트용 예시 묶음(부부 3쌍·카풀 2팀)을 채웠습니다. 실제 추첨 시 수정해 주세요.', 'warn');
+      });
+      document.getElementById('clearBundlesBtn').addEventListener('click', () => {
+        state.bundles.forEach(b => { b.memberIds = []; });
+        saveState();
+        renderAll();
+        showToast('모든 묶음 배정을 비웠습니다.');
+      });
+
+      // Step 3 추첨 및 공유
+      document.getElementById('balanceGenderToggle').addEventListener('change', (e) => {
+        state.balanceGender = e.target.checked;
+        saveState();
+      });
+      document.getElementById('drawAllBtn').addEventListener('click', () => runDraw(false));
+      document.getElementById('drawOneByOneBtn').addEventListener('click', () => runDraw(true));
+      document.getElementById('kakaoIncludeBundleTag').addEventListener('change', (e) => {
+        state.kakaoIncludeBundleTag = e.target.checked;
+        saveState();
+        renderKakaoPreview();
+      });
+      document.getElementById('copyKakaoBtn').addEventListener('click', copyKakaoText);
+      document.getElementById('downloadCsvBtn').addEventListener('click', downloadCsv);
+      document.getElementById('printResultBtn').addEventListener('click', () => {
+        if (!state.teams.some(t => t.length > 0)) {
+          showToast('먼저 추첨을 진행해 주세요.', 'warn');
+          return;
+        }
+        window.print();
+      });
+
+      // 확인 모달
+      document.getElementById('confirmModalCancel').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirmModalOk').addEventListener('click', () => {
+        const cb = confirmCallback;
+        closeConfirmModal();
+        if (cb) cb();
+      });
+    }
+
+    // ==================== 9. 앱 초기화 ====================
+    loadState();
+    bindEvents();
+    renderAll();
+  </script>
+</body>
+</html>
